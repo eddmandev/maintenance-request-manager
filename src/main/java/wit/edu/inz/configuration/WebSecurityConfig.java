@@ -77,7 +77,7 @@ public class WebSecurityConfig {
                                 HttpMethod.GET,
                                 "/api/tickets"
                         )
-                        .hasRole("USER")
+                        .hasAnyRole("USER", "ADMIN", "WORKER")
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/tickets/unassigned"

@@ -70,6 +70,8 @@ public class AttachmentServiceImpl implements AttachmentService {
                         )
                 );
 
+        validateTicketAccess(ticket);
+
         User user = getAuthenticatedUser();
 
         validateFile(file);
@@ -120,11 +122,14 @@ public class AttachmentServiceImpl implements AttachmentService {
 
     @Override
     public List<AttachmentResponse> getTicketAttachments(Long ticketId) {
-        if (!ticketRepository.existsById(ticketId)) {
-            throw new TicketNotFoundException(
-                    "Ticket with id '" + ticketId + "' doesn't exist."
-            );
-        }
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() ->
+                        new TicketNotFoundException(
+                                "Ticket with id '" + ticketId + "' doesn't exist."
+                        )
+                );
+
+        validateTicketAccess(ticket);
 
         return attachmentRepository.findByTicketId(ticketId)
                 .stream()
@@ -186,6 +191,8 @@ public class AttachmentServiceImpl implements AttachmentService {
     @Override
     public void deleteAttachment(Long attachmentId) {
         Attachment attachment = getAttachment(attachmentId);
+
+        validateAttachmentAccess(attachment);
 
         Path uploadDirectory = getUploadDirectory();
 
@@ -327,25 +334,7 @@ public class AttachmentServiceImpl implements AttachmentService {
     }
 
     private void validateAttachmentAccess(Attachment attachment) {
-        User user = getAuthenticatedUser();
-
-        String role = user.getRole().name();
-
-        if ("ADMIN".equals(role) || "WORKER".equals(role)) {
-            return;
-        }
-
-        Ticket ticket = attachment.getTicket();
-
-        if ("USER".equals(role)
-                && ticket.getCreatedBy() != null
-                && ticket.getCreatedBy().getId().equals(user.getId())) {
-            return;
-        }
-
-        throw new AccessDeniedException(
-                "You don't have permission to access this attachment."
-        );
+        validateTicketAccess(attachment.getTicket());
     }
 
     private MediaType getMediaType(String contentType) {
@@ -365,6 +354,26 @@ public class AttachmentServiceImpl implements AttachmentService {
             Files.deleteIfExists(filePath);
         } catch (IOException ignored) {
         }
+    }
+
+    private void validateTicketAccess(Ticket ticket) {
+        User user = getAuthenticatedUser();
+
+        String role = user.getRole().name();
+
+        if ("ADMIN".equals(role) || "WORKER".equals(role)) {
+            return;
+        }
+
+        if ("USER".equals(role)
+                && ticket.getCreatedBy() != null
+                && ticket.getCreatedBy().getId().equals(user.getId())) {
+            return;
+        }
+
+        throw new AccessDeniedException(
+                "You don't have permission to access this ticket."
+        );
     }
 
     private User getAuthenticatedUser() {

@@ -16,6 +16,7 @@ import wit.edu.inz.user.entity.User;
 import wit.edu.inz.user.repository.UserRepository;
 
 import java.util.List;
+import java.util.stream.StreamSupport;
 
 @Service
 @RequiredArgsConstructor
@@ -239,6 +240,78 @@ public class TicketServiceImpl implements TicketService {
                 .stream()
                 .map(mapper::mapToResponse)
                 .toList();
+    }
+
+    public List<TicketResponse> getAssignedTickets(String username) {
+        User worker = getUser(username);
+
+        validateWorker(worker);
+
+        return ticketRepository
+                .findAllByAssignedWorkerId(worker.getId())
+                .stream()
+                .map(mapper::mapToResponse)
+                .toList();
+    }
+
+@Override
+    public List<TicketResponse> getFilteredTickets(
+            String username,
+            String filter
+    ) {
+        User currentUser = getUser(username);
+
+        if (currentUser.getRole() == Role.USER) {
+            return getTicketsForUser(username);
+        }
+
+        if (currentUser.getRole() == Role.WORKER) {
+            String selectedFilter =
+                    filter == null ? "ALL" : filter;
+
+            return switch (selectedFilter) {
+                case "UNASSIGNED" ->
+                        getUnassignedTickets(username);
+
+                case "ASSIGNED_TO_ME" ->
+                        getAssignedTickets(username);
+
+
+                case "ALL" ->
+                        StreamSupport.stream(
+                                        ticketRepository.findAll().spliterator(),
+                                        false
+                                )
+                                .filter(ticket ->
+                                        (ticket.getAssignedWorker() == null
+                                                && ticket.getStatus() == TicketStatus.OPEN)
+                                                ||
+                                                (ticket.getAssignedWorker() != null
+                                                        && ticket.getAssignedWorker()
+                                                        .getId()
+                                                        .equals(currentUser.getId()))
+                                )
+                                .map(mapper::mapToResponse)
+                                .toList();
+
+
+                default ->
+                        throw new IllegalArgumentException(
+                                "Invalid ticket filter: " + selectedFilter
+                        );
+            };
+        }
+
+        if (currentUser.getRole() == Role.ADMIN) {
+            return StreamSupport.stream(
+                    ticketRepository.findAll().spliterator(), false)
+                    .map(mapper::mapToResponse)
+                    .toList();
+        }
+
+        throw new AccessDeniedException(
+                "You do not have permission to retrieve tickets."
+        );
     }
 
     private Ticket getTicket(Long ticketId) {

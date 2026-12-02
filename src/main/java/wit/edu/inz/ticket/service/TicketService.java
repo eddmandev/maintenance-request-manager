@@ -27,4 +27,10 @@ public interface TicketService {
     TicketResponse editTicket(Long ticketId, TicketUpdateRequest request, String username);
 
     List<TicketResponse> getUnassignedTickets(String username);
+
+    List<TicketResponse> getAssignedTickets(String username);
+
+    List<TicketResponse> getFilteredTickets(
+            String username,
+            String filter);
 }

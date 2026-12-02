@@ -54,10 +54,12 @@ public class TicketsController {
 
     @GetMapping
     public ResponseEntity<List<TicketResponse>> getTickets(
-            Authentication authentication) {
-
-        List<TicketResponse> tickets = ticketService.getTicketsForUser(
-                authentication.getName()
+            Authentication authentication,
+            @RequestParam(required = false, defaultValue = "ALL") String filter
+    ) {
+        List<TicketResponse> tickets = ticketService.getFilteredTickets(
+                authentication.getName(),
+                filter
         );
 
         return ResponseEntity.ok(tickets);

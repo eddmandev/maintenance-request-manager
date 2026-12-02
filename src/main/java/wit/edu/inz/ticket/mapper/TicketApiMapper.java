@@ -1,3 +1,4 @@
+
 package wit.edu.inz.ticket.mapper;
 
 import api.model.TicketCreateRequest;
@@ -32,6 +33,7 @@ public interface TicketApiMapper {
     @Mapping(target = "completedAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "assignedWorker", ignore = true)
+    @Mapping(target = "parentTicket", ignore = true)
     @Mapping(target = "attachments", ignore = true)
     Ticket mapToEntity(TicketCreateRequest request);
 
@@ -54,6 +56,10 @@ public interface TicketApiMapper {
     @Mapping(
             target = "assignedWorkerId",
             expression = "java(ticket.getAssignedWorker() == null ? null : ticket.getAssignedWorker().getId())"
+    )
+    @Mapping(
+            target = "parentTicketId",
+            expression = "java(ticket.getParentTicket() == null ? null : org.openapitools.jackson.nullable.JsonNullable.of(ticket.getParentTicket().getId()))"
     )
     TicketResponse mapToResponse(Ticket ticket);
 

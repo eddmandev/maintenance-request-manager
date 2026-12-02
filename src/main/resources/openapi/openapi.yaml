@@ -84,14 +84,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+
   /tickets:
     get:
       tags:
         - Ticket - User Operations
-      summary: Retrieve all tickets created by the authenticated user
+        - Ticket - Worker Operations
+      summary: Retrieve tickets based on user role and filter
+      description: >
+        Retrieves tickets based on the authenticated user's role.
+        Residents can retrieve only tickets they created.
+        Workers can retrieve all tickets, unassigned tickets,
+        or tickets assigned to themselves using the optional
+        filter parameter. Administrators retain access to all tickets.
+        The filter parameter applies only to workers.
       operationId: getTickets
       security:
         - bearerAuth: []
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          description: >
+            Optional filter for workers.
+            ALL returns all tickets.
+            UNASSIGNED returns open tickets without an assigned worker.
+            ASSIGNED_TO_ME returns tickets assigned to the authenticated worker.
+            Defaults to ALL.
+          schema:
+            type: string
+            enum:
+              - ALL
+              - UNASSIGNED
+              - ASSIGNED_TO_ME
+            default: ALL
       responses:
         '200':
           description: List of tickets
@@ -99,8 +125,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketListResponse'
+        '400':
+          description: Invalid filter parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access forbidden
           content:
             application/json:
               schema:
