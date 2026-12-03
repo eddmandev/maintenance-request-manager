@@ -80,6 +80,7 @@ public class TicketServiceImpl implements TicketService {
         User currentUser = getUser(username);
 
         validateAssignedWorker(ticket, currentUser);
+        validateTicketNotClosed(ticket);
 
         TicketStatus newStatus =
                 mapper.mapTicketStatusToEntity(request.getStatus());
@@ -138,6 +139,7 @@ public class TicketServiceImpl implements TicketService {
         User currentUser = getUser(username);
 
         validateAssignedWorker(ticket, currentUser);
+        validateTicketNotClosed(ticket);
 
         TicketPriority newPriority =
                 mapper.mapTicketPriorityToEntity(request.getPriority());
@@ -331,6 +333,15 @@ public class TicketServiceImpl implements TicketService {
                         )
                 );
     }
+    private void validateTicketNotClosed(Ticket ticket) {
+        if (ticket.getStatus() == TicketStatus.COMPLETED
+                || ticket.getStatus() == TicketStatus.CANCELLED) {
+            throw new IllegalStateException(
+                    "Completed or cancelled tickets cannot be modified."
+            );
+        }
+    }
+
 
     private void validateTicketAccess(Ticket ticket, User currentUser) {
         Role role = currentUser.getRole();

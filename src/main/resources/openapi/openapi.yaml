@@ -224,6 +224,11 @@ paths:
       tags:
         - Ticket - User Operations
       summary: Update ticket details
+      description: >
+        Allows residents to update their own tickets only when
+        the current status is OPEN or ASSIGNED.
+        Tickets with status IN_PROGRESS, COMPLETED or CANCELLED
+        cannot be edited.
       operationId: updateTicket
       security:
         - bearerAuth: []
@@ -1027,6 +1032,9 @@ components:
         - username
         - email
         - password
+        - addressLine
+        - buildingNr
+        - apartmentNr
       properties:
         firstName:
           type: string
@@ -1053,9 +1061,13 @@ components:
           example: Building A
         buildingNr:
           type: integer
+          format: int32
+          minimum: 1
           example: 15
         apartmentNr:
           type: integer
+          format: int32
+          minimum: 1
           example: 7
       description: Resident registration request.
     Role:
@@ -1111,7 +1123,9 @@ components:
           $ref: '#/components/schemas/TicketCategory'
         type:
           $ref: '#/components/schemas/TicketType'
-      description: Resident request for updating editable ticket details.
+      description: >
+        Resident request for updating ticket details.
+        Applicable only to tickets with status OPEN or ASSIGNED.
     TicketUpdatePriorityRequest:
       type: object
       required:
